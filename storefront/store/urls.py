@@ -1,9 +1,10 @@
 from django.urls import path
+from rest_framework.routers import DefaultRouter, SimpleRouter
 from . import views
+from pprint import pprint 
 
-urlpatterns = [
-    path('products/', views.ProductList.as_view(), name='product_list'),
-    path('products/<int:pk>/', views.ProductDetails.as_view(), name='product_details'),
-    path('collections/', views.CollectionList.as_view(), name='collection_list'),
-    path('collections/<int:pk>/', views.CollectionDetail.as_view(), name='collection_details')
-]
+router = DefaultRouter()
+router.register('products', views.ProductViewSet)
+router.register('collections', views.CollectionViewSet)
+
+urlpatterns = router.urls
