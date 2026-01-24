@@ -13,6 +13,7 @@ from rest_framework.mixins import (
     UpdateModelMixin,
     DestroyModelMixin)
 
+from rest_framework.viewsets import ModelViewSet
 from rest_framework.views import APIView
 from rest_framework.response import  Response
 from rest_framework import status
@@ -21,9 +22,19 @@ from .serializers import ProductSerializer, CollectionSerializer
 
 # Create your views here.
 
-class ProductList(ListCreateAPIView):
-    queryset = Product.objects.select_related('collection')
+# Naming convention for viewsets :   {ModelNameViewSet} E.g ProductViewSet  
+class ProductViewSet(ModelViewSet):
+    queryset = Product.objects.all()
     serializer_class = ProductSerializer
+
+    def delete(self, request, pk):
+        product = self.get_object()
+        if product.order_items.count() > 0:
+            return Response({'Error:': 'Product cannot be deleted'}, status=400)
+        product.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+    
+# class ProductList(ListCreateAPIView):
 
     # def get_queryset(self):
     #     return Product.objects.select_related('collection').all()
@@ -47,10 +58,10 @@ class ProductList(ListCreateAPIView):
     #     return self.create(request)
 
 
-class ProductDetails(RetrieveUpdateDestroyAPIView):
+# class ProductDetails(RetrieveUpdateDestroyAPIView):
     
-    queryset = Product.objects.select_related('collection')
-    serializer_class = ProductSerializer 
+#     queryset = Product.objects.all()
+#     serializer_class = ProductSerializer 
 
     # def get(self, request, pk):
     #     # queryset = self.get_queryset()
@@ -70,12 +81,6 @@ class ProductDetails(RetrieveUpdateDestroyAPIView):
 
 
 
-    def delete(self, request, pk):
-        product = self.get_object()
-        if product.order_items.count() > 0:
-            return Response({'Error:': 'Product cannot be deleted'}, status=400)
-        product.delete()
-        return Response(status=status.HTTP_204_NO_CONTENT)
     
 
 
@@ -87,10 +92,21 @@ class ProductDetails(RetrieveUpdateDestroyAPIView):
 
 
 
-
-class CollectionList(ListCreateAPIView):
+class CollectionViewSet(ModelViewSet):
     queryset  = Collection.objects.annotate(products_count = Count('products')).all()
     serializer_class = CollectionSerializer
+
+    def delete(self, request, pk):
+        collection = get_object_or_404(Collection.objects.annotate(products_count = Count('products')), pk=pk)
+        if collection.products.count() > 0 :
+            return Response({'Error: ': 'Collection cannot be deleted!!!'})
+        collection.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+# class CollectionList(ListCreateAPIView):
+#     queryset  = Collection.objects.annotate(products_count = Count('products')).all()
+#     serializer_class = CollectionSerializer
 
     # def get(self, request):
     #     # collection  = Collection.objects.annotate(products_count = Count('products')).all()
@@ -108,9 +124,9 @@ class CollectionList(ListCreateAPIView):
 
 
 
-class CollectionDetail(RetrieveUpdateDestroyAPIView):
-    queryset = Collection.objects.annotate(products_count=Count('products')).all()
-    serializer_class = CollectionSerializer
+# class CollectionDetail(RetrieveUpdateDestroyAPIView):
+#     queryset = Collection.objects.annotate(products_count=Count('products')).all()
+#     serializer_class = CollectionSerializer
 
     # def get(self, request, pk):
     #     # collection = get_object_or_404(Collection.objects.annotate(products_count = Count('products')), pk=pk)
@@ -126,12 +142,6 @@ class CollectionDetail(RetrieveUpdateDestroyAPIView):
     #     # return Response(serializers.data, status=status.HTTP_201_CREATED)
     #     return self.update(request, pk)
     
-    def delete(self, request, pk):
-        collection = get_object_or_404(Collection.objects.annotate(products_count = Count('products')), pk=pk)
-        if collection.products.count() > 0 :
-            return Response({'Error: ': 'Collection cannot be deleted!!!'})
-        collection.delete()
-        return Response(status=status.HTTP_204_NO_CONTENT)
 
 # @api_view(['GET', 'PUT', 'DELETE'])
 # def collection_details(request, pk):
